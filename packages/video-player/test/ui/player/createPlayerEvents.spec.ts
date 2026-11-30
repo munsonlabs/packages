@@ -254,6 +254,19 @@ describe('createPlayerEvents — ad playback through the same <video> element (i
     expect(deps.fire.mock.calls.filter(([type]) => type === 'ended')).toHaveLength(1)
   })
 
+  it("does not save the ad creative's position as the content's when the ad is paused", () => {
+    const refs = makeRefs()
+    const deps = makeDeps()
+    const { attachPlayerEvents } = createPlayerEvents(refs, deps)
+    const { adapter, emitter } = makeFakeAdapter(ref(30))
+
+    attachPlayerEvents(adapter)
+    refs.isAdPlaying.value = true
+    emitter.trigger('pause')
+
+    expect(deps.positionMemory.save).not.toHaveBeenCalled()
+  })
+
   it("ignores durationchange while an ad is playing, instead of overwriting total with the ad creative's own duration", () => {
     const refs = makeRefs()
     const { attachPlayerEvents } = createPlayerEvents(refs, makeDeps())

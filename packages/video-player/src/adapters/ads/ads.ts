@@ -62,6 +62,7 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
   let contentCompleted = false
   let postRollPending = false
   let originalSrc = ''
+  let cancelSourceRestore: (() => void) | null = null
 
   // IMA sizes the ad creative once and never tracks the container itself, so resize it manually.
   const resizeObserver = new ResizeObserver(([entry]) => {
@@ -82,22 +83,38 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
     void videoEl.play().catch(() => {})
   }
 
-  function finishPostRoll(): void {
-    const restart = callbacks.shouldRestartAfterPostRoll()
-    if (!originalSrc || videoEl.currentSrc === originalSrc) {
-      if (restart) restartContent()
+  function parkAtEnd(): void {
+    if (videoEl.ended) return
+    videoEl.currentTime = Math.max(0, videoEl.duration - 0.5)
+  }
+
+  function whenSourceReady(run: () => void): void {
+    cancelSourceRestore?.()
+    if (isFinite(videoEl.duration)) {
+      run()
       return
     }
-    videoEl.addEventListener(
-      'loadedmetadata',
-      () => {
-        if (disposed) return
-        if (restart) restartContent()
-        else if (isFinite(videoEl.duration)) videoEl.currentTime = Math.max(0, videoEl.duration - 0.5)
-      },
-      { once: true },
-    )
-    videoEl.src = originalSrc
+    const onReady = (): void => {
+      cancelSourceRestore?.()
+      if (!disposed) run()
+    }
+    const cancel = (): void => {
+      videoEl.removeEventListener('loadedmetadata', onReady)
+      videoEl.removeEventListener('error', cancel)
+      cancelSourceRestore = null
+    }
+    videoEl.addEventListener('loadedmetadata', onReady)
+    videoEl.addEventListener('error', cancel)
+    cancelSourceRestore = cancel
+  }
+
+  function finishPostRoll(): void {
+    postRollPending = false
+    contentCompleted = false
+    const restart = callbacks.shouldRestartAfterPostRoll()
+    const restorable = !!originalSrc && !originalSrc.startsWith('blob:')
+    if (restorable && videoEl.currentSrc !== originalSrc) videoEl.src = originalSrc
+    whenSourceReady(restart ? restartContent : parkAtEnd)
   }
 
   function setAdPlaying(playing: boolean): void {
@@ -163,7 +180,6 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
           setAdPlaying(false)
           callbacks.onAdEnd()
           if (postRollPending) {
-            postRollPending = false
             finishPostRoll()
             return
           }
@@ -189,6 +205,11 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
         adsManager.addEventListener(ima.AdErrorEvent.Type.AD_ERROR, (errEvent) => {
           setAdPlaying(false)
           callbacks.onError((errEvent as ImaAdErrorEvent).getError().getMessage())
+          if (postRollPending || contentCompleted) {
+            videoEl.addEventListener('ended', onContentEnded)
+            finishPostRoll()
+            return
+          }
           void videoEl.play().catch(() => {})
         })
 
@@ -240,6 +261,7 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
       contentCompleted = false
       postRollPending = false
       originalSrc = ''
+      cancelSourceRestore?.()
       resizeObserver.disconnect()
       videoEl.removeEventListener('ended', onContentEnded)
       adsManager?.destroy()

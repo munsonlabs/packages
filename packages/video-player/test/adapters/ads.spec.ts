@@ -244,9 +244,10 @@ describe('post-roll', () => {
   const AD_SRC = 'https://ads.example/creative.mp4'
 
   function fakeMedia(videoEl: HTMLVideoElement) {
-    const media = { currentSrc: CONTENT_SRC, currentTime: 0, duration: NaN }
+    const media = { currentSrc: CONTENT_SRC, currentTime: 0, duration: 33.9, ended: false }
     Object.defineProperty(videoEl, 'currentSrc', { get: () => media.currentSrc, configurable: true })
     Object.defineProperty(videoEl, 'duration', { get: () => media.duration, configurable: true })
+    Object.defineProperty(videoEl, 'ended', { get: () => media.ended, configurable: true })
     Object.defineProperty(videoEl, 'currentTime', {
       get: () => media.currentTime,
       set: (t: number) => {
@@ -257,18 +258,25 @@ describe('post-roll', () => {
     return media
   }
 
-  async function startPostRoll({ restart = false, swapSource = true } = {}) {
+  async function startPostRoll({ restart = false, swapSource = true, originalSrc = CONTENT_SRC, end = 'resume' as 'resume' | 'error' } = {}) {
     const ctx = await setup()
     const media = fakeMedia(ctx.videoEl)
+    media.currentSrc = originalSrc
     ctx.callbacks.shouldRestartAfterPostRoll.mockReturnValue(restart)
     ctx.controller.requestAdsOnFirstPlay()
     const manager = triggerAdsManagerLoaded()
+    media.ended = true
     ctx.videoEl.dispatchEvent(new Event('ended'))
     manager.emit(AdEventType.CONTENT_PAUSE_REQUESTED)
-    if (swapSource) media.currentSrc = AD_SRC
+    if (swapSource) {
+      media.currentSrc = AD_SRC
+      media.ended = false
+      media.duration = NaN
+    }
     const playSpy = vi.spyOn(ctx.videoEl, 'play').mockResolvedValue()
-    manager.emit(AdEventType.CONTENT_RESUME_REQUESTED)
-    return { ...ctx, media, playSpy }
+    if (end === 'error') manager.emit(AdErrorType.AD_ERROR, { getError: () => ({ getMessage: () => 'boom' }) })
+    else manager.emit(AdEventType.CONTENT_RESUME_REQUESTED)
+    return { ...ctx, manager, media, playSpy }
   }
 
   it('tells IMA the content is complete when it ends, which is what starts the post-roll', async () => {
@@ -328,6 +336,49 @@ describe('post-roll', () => {
     const { videoEl, playSpy } = await startPostRoll({ swapSource: false })
 
     expect(videoEl.getAttribute('src')).toBeNull()
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('parks the content near its end when IMA put the source back itself but reloaded it at the start', async () => {
+    const ctx = await setup()
+    const media = fakeMedia(ctx.videoEl)
+    ctx.controller.requestAdsOnFirstPlay()
+    const manager = triggerAdsManagerLoaded()
+    ctx.videoEl.dispatchEvent(new Event('ended'))
+    manager.emit(AdEventType.CONTENT_PAUSE_REQUESTED)
+    manager.emit(AdEventType.CONTENT_RESUME_REQUESTED)
+
+    expect(ctx.videoEl.getAttribute('src')).toBeNull()
+    expect(media.currentTime).toBeCloseTo(33.4)
+  })
+
+  it('never restores a blob: source, which an hls.js MediaSource may have replaced', async () => {
+    const { videoEl } = await startPostRoll({ originalSrc: 'blob:https://example.com/1234' })
+
+    expect(videoEl.getAttribute('src')).toBeNull()
+  })
+
+  it('restores the content when the post-roll errors partway, instead of playing the ad creative again', async () => {
+    const { videoEl, media, playSpy } = await startPostRoll({ end: 'error' })
+
+    expect(videoEl.getAttribute('src')).toBe(CONTENT_SRC)
+    media.duration = 33.9
+    videoEl.dispatchEvent(new Event('loadedmetadata'))
+
+    expect(media.currentTime).toBeCloseTo(33.4)
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('does not replay an ended video when the post-roll fails before it starts, e.g. an empty slot', async () => {
+    const ctx = await setup()
+    fakeMedia(ctx.videoEl)
+    ctx.controller.requestAdsOnFirstPlay()
+    const manager = triggerAdsManagerLoaded()
+    ctx.videoEl.dispatchEvent(new Event('ended'))
+    const playSpy = vi.spyOn(ctx.videoEl, 'play').mockResolvedValue()
+
+    manager.emit(AdErrorType.AD_ERROR, { getError: () => ({ getMessage: () => 'no fill' }) })
+
     expect(playSpy).not.toHaveBeenCalled()
   })
 

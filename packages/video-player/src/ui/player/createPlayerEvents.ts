@@ -162,7 +162,7 @@ export function createPlayerEvents(state: PlayerState, deps: PlayerEventsDeps): 
 
     player.on('pause', () => {
       isPlaying.value = false
-      if (!isLive.value) positionMemory.save(player)
+      if (!isLive.value && !isAdPlaying.value) positionMemory.save(player)
       fire('pause')
     })
 

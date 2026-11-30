@@ -227,7 +227,7 @@ describe('createPlayerEvents — ad playback through the same <video> element (i
     const { adapter, emitter } = makeFakeAdapter(ref(30))
 
     attachPlayerEvents(adapter)
-    refs.isAdPlaying.value = true
+    refs.isImaAdPlaying.value = true
     emitter.trigger('ended')
 
     expect(adapter.setCurrentTime).not.toHaveBeenCalled()
@@ -245,13 +245,28 @@ describe('createPlayerEvents — ad playback through the same <video> element (i
     emitter.trigger('ended')
     expect(refs.hasEnded.value).toBe(true)
 
-    refs.isAdPlaying.value = true
+    refs.isImaAdPlaying.value = true
     emitter.trigger('play')
     emitter.trigger('ended')
 
     expect(refs.hasEnded.value).toBe(true)
     expect(deps.fire).not.toHaveBeenCalledWith('play')
     expect(deps.fire.mock.calls.filter(([type]) => type === 'ended')).toHaveLength(1)
+  })
+
+  it("still reports an embed's play while the embed's own ad is up, since YouTube may go straight from ad to content without another play", () => {
+    const refs = makeRefs()
+    const deps = makeDeps()
+    const { attachPlayerEvents } = createPlayerEvents(refs, deps)
+    const { adapter, emitter } = makeFakeAdapter(ref(30))
+
+    attachPlayerEvents(adapter)
+    emitter.trigger('adstart')
+    emitter.trigger('play')
+
+    expect(refs.isAdPlaying.value).toBe(true)
+    expect(refs.isPlaying.value).toBe(true)
+    expect(deps.fire).toHaveBeenCalledWith('play')
   })
 
   it("does not save the ad creative's position as the content's when the ad is paused", () => {
@@ -261,7 +276,7 @@ describe('createPlayerEvents — ad playback through the same <video> element (i
     const { adapter, emitter } = makeFakeAdapter(ref(30))
 
     attachPlayerEvents(adapter)
-    refs.isAdPlaying.value = true
+    refs.isImaAdPlaying.value = true
     emitter.trigger('pause')
 
     expect(deps.positionMemory.save).not.toHaveBeenCalled()

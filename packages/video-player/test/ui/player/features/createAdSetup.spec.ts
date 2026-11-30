@@ -54,7 +54,14 @@ beforeEach(() => {
 
 describe('resuming an ad', () => {
   it('does not pause the very player the ad is running in', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const pauseSelf = vi.fn()
     const unregister = registerPauseHandler(pauseSelf)
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => pauseSelf })
@@ -68,7 +75,14 @@ describe('resuming an ad', () => {
   })
 
   it('still pauses every other player on the page', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const pauseSelf = vi.fn()
     const pauseOther = vi.fn()
     const unregisterSelf = registerPauseHandler(pauseSelf)
@@ -87,7 +101,14 @@ describe('resuming an ad', () => {
 describe('attach', () => {
   it('is a no-op when there is no ad tag URL and no header bidding', async () => {
     const { attachAds } = await import('@/adapters/ads/ads')
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
 
     await attach(makeVideoEl(), makeAdapter(), '')
@@ -97,7 +118,14 @@ describe('attach', () => {
 
   it('is a no-op when the video element has no parent yet', async () => {
     const { attachAds } = await import('@/adapters/ads/ads')
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
 
     await attach(document.createElement('video'), makeAdapter(), 'https://ad.example/vast.xml')
@@ -107,7 +135,14 @@ describe('attach', () => {
 
   it('attaches ads when given an ad tag URL and a parented video element', async () => {
     const { attachAds } = await import('@/adapters/ads/ads')
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
 
     await attach(makeVideoEl(), makeAdapter(), 'https://ad.example/vast.xml')
@@ -116,7 +151,14 @@ describe('attach', () => {
   })
 
   it('resolves header bidding and forwards the winning ad tag URL to the controller', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
 
     await attach(makeVideoEl(), makeAdapter(), 'https://fallback.example/vast.xml', { adUnit: {} } as never)
@@ -127,7 +169,14 @@ describe('attach', () => {
   })
 
   it('still requests ads on first play even if play fires before ads.ts has finished loading', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     const adapter = makeAdapter()
 
@@ -147,7 +196,14 @@ describe('attach', () => {
 
 describe('ad callbacks', () => {
   async function setup() {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const fire = vi.fn()
     const { attach } = createAdSetup(refs, { fire, getPauseHandler: () => vi.fn() })
     await attach(makeVideoEl(), makeAdapter(), 'https://ad.example/vast.xml')
@@ -160,6 +216,7 @@ describe('ad callbacks', () => {
     capturedCallbacks?.onAdStart()
 
     expect(refs.isAdPlaying.value).toBe(true)
+    expect(refs.isImaAdPlaying.value).toBe(true)
     expect(fire).toHaveBeenCalledWith('adstart')
   })
 
@@ -170,6 +227,7 @@ describe('ad callbacks', () => {
     capturedCallbacks?.onAdEnd()
 
     expect(refs.isAdPlaying.value).toBe(false)
+    expect(refs.isImaAdPlaying.value).toBe(false)
     expect(refs.adRemainingTime.value).toBe(0)
     expect(fire).toHaveBeenCalledWith('adend')
   })
@@ -212,7 +270,14 @@ describe('ad callbacks', () => {
 
 describe('proxied controller methods', () => {
   it('reflects false before any ad has attached', () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { isAdPlaying, isAdPaused } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
 
     expect(isAdPlaying()).toBe(false)
@@ -220,7 +285,14 @@ describe('proxied controller methods', () => {
   })
 
   it('forwards pauseAd/resumeAd/toggleAdMute to the underlying controller once attached', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach, pauseAd, resumeAd, toggleAdMute } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     await attach(makeVideoEl(), makeAdapter(), 'https://ad.example/vast.xml')
 
@@ -234,7 +306,14 @@ describe('proxied controller methods', () => {
   })
 
   it('disposes the controller and stops proxying to it', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach, dispose, isAdPlaying } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     await attach(makeVideoEl(), makeAdapter(), 'https://ad.example/vast.xml')
 
@@ -245,7 +324,14 @@ describe('proxied controller methods', () => {
   })
 
   it('never constructs a controller if disposed while ads.ts is still loading', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach, dispose } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     const { attachAds } = await import('@/adapters/ads/ads')
 
@@ -278,7 +364,14 @@ describe('header bidding and the first ad request', () => {
         settleAuction = resolve
       }),
     )
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     const { adapter, play } = makeListenableAdapter()
 
@@ -300,7 +393,14 @@ describe('header bidding and the first ad request', () => {
   })
 
   it('requests straight away when there is no auction to wait for', async () => {
-    const refs = { isAdPlaying: ref(false), isAdPaused: ref(false), isAdMuted: ref(false), adRemainingTime: ref(0), isLooping: ref(false) }
+    const refs = {
+      isAdPlaying: ref(false),
+      isImaAdPlaying: ref(false),
+      isAdPaused: ref(false),
+      isAdMuted: ref(false),
+      adRemainingTime: ref(0),
+      isLooping: ref(false),
+    }
     const { attach } = createAdSetup(refs, { fire: vi.fn(), getPauseHandler: () => vi.fn() })
     const { adapter, play } = makeListenableAdapter()
 

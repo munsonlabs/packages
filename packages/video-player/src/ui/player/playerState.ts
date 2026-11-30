@@ -38,6 +38,8 @@ export function createPlayerState(props: PlayerProps) {
     currentPlaybackRate: ref(props.playbackRate ?? 1),
     supportsPlaybackRate: ref(false),
     isAdPlaying: ref(false),
+    /** An IMA ad from `createAdSetup`, which on iOS plays through the content's own `<video>`; an embed's own ad (YouTube, Dailymotion) only sets `isAdPlaying`. */
+    isImaAdPlaying: ref(false),
     isAdPaused: ref(false),
     isAdMuted: ref(false),
     adRemainingTime: ref(0),

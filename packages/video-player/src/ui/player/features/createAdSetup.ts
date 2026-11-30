@@ -6,7 +6,7 @@ import type { PlaybackAdapter } from '@/types/playback'
 import type { HeaderBiddingConfig, StateChangeEvent, StateChangeType } from '@/types/player'
 import { isIOS } from '@/utils/platform'
 
-export type AdSetupRefs = Pick<PlayerState, 'isAdPlaying' | 'isAdPaused' | 'isAdMuted' | 'adRemainingTime' | 'isLooping'>
+export type AdSetupRefs = Pick<PlayerState, 'isAdPlaying' | 'isImaAdPlaying' | 'isAdPaused' | 'isAdMuted' | 'adRemainingTime' | 'isLooping'>
 
 export interface AdSetupDeps {
   fire: (type: StateChangeType, extras?: Partial<StateChangeEvent>) => void
@@ -25,7 +25,7 @@ export interface AdSetup {
 }
 
 export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
-  const { isAdPlaying, isAdPaused, isAdMuted, adRemainingTime, isLooping } = refs
+  const { isAdPlaying, isImaAdPlaying, isAdPaused, isAdMuted, adRemainingTime, isLooping } = refs
   const { fire, getPauseHandler } = deps
 
   let adController: AdController | null = null
@@ -88,6 +88,7 @@ export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
     adController = attachAds(videoEl.parentElement, videoEl, adTagUrl, {
       onAdStart: () => {
         isAdPlaying.value = true
+        isImaAdPlaying.value = true
         isAdPaused.value = false
         fire('adstart')
         exitPipForAd()
@@ -95,6 +96,7 @@ export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
       },
       onAdEnd: () => {
         isAdPlaying.value = false
+        isImaAdPlaying.value = false
         isAdPaused.value = false
         adRemainingTime.value = 0
         fire('adend')
@@ -112,6 +114,7 @@ export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
       },
       onError: (message) => {
         isAdPlaying.value = false
+        isImaAdPlaying.value = false
         isAdPaused.value = false
         adRemainingTime.value = 0
         console.error('Ad playback error:', message)

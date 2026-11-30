@@ -6,7 +6,7 @@ import type { PlaybackAdapter } from '@/types/playback'
 import type { HeaderBiddingConfig, StateChangeEvent, StateChangeType } from '@/types/player'
 import { isIOS } from '@/utils/platform'
 
-export type AdSetupRefs = Pick<PlayerState, 'isAdPlaying' | 'isAdPaused' | 'isAdMuted' | 'adRemainingTime'>
+export type AdSetupRefs = Pick<PlayerState, 'isAdPlaying' | 'isAdPaused' | 'isAdMuted' | 'adRemainingTime' | 'isLooping'>
 
 export interface AdSetupDeps {
   fire: (type: StateChangeType, extras?: Partial<StateChangeEvent>) => void
@@ -25,7 +25,7 @@ export interface AdSetup {
 }
 
 export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
-  const { isAdPlaying, isAdPaused, isAdMuted, adRemainingTime } = refs
+  const { isAdPlaying, isAdPaused, isAdMuted, adRemainingTime, isLooping } = refs
   const { fire, getPauseHandler } = deps
 
   let adController: AdController | null = null
@@ -116,6 +116,7 @@ export function createAdSetup(refs: AdSetupRefs, deps: AdSetupDeps): AdSetup {
         adRemainingTime.value = 0
         console.error('Ad playback error:', message)
       },
+      shouldRestartAfterPostRoll: () => isLooping.value,
     })
     if (resolvedAdTagUrl) adController.setAdTagUrl(resolvedAdTagUrl)
     if (playedBeforeReady) adController.requestAdsOnFirstPlay()

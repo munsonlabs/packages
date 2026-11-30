@@ -139,7 +139,9 @@ export function createPlayerEvents(state: PlayerState, deps: PlayerEventsDeps): 
       fire('adend')
     })
 
+    // On iOS an ad plays through this same <video>, so its own play/ended are not the content's.
     player.on('play', () => {
+      if (isAdPlaying.value) return
       pauseOthers(pauseThisPlayer)
       hasStarted.value = true
       isPlaying.value = true
@@ -165,6 +167,7 @@ export function createPlayerEvents(state: PlayerState, deps: PlayerEventsDeps): 
     })
 
     player.on('ended', () => {
+      if (isAdPlaying.value) return
       isPlaying.value = false
       quartiles.reset()
       buffering.reset()

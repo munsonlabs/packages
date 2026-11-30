@@ -1,5 +1,4 @@
 import { loadScript } from '@/adapters/loadScript'
-import { isIOS } from '@/utils/platform'
 
 export const AD_PLAYING_CLASS = 'ml-video-ad-playing'
 
@@ -25,6 +24,8 @@ export interface AdCallbacks {
   onAdMuteChange: (muted: boolean) => void
   onAdProgress: (remainingSeconds: number) => void
   onError: (message: string) => void
+  /** Read when a post-roll ends: true plays the content again from the start (a looping player), false leaves it on its last frame. */
+  shouldRestartAfterPostRoll: () => boolean
 }
 
 function loadImaSdk(): Promise<void> {
@@ -51,13 +52,14 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
   /**
    * On iOS, the IMA SDK plays ad creatives through the same <video> element as content (there is
    * no separate ad video element). After a post-roll finishes the SDK may not restore the original
-   * content source, leaving the element pointing at the ad creative. When the user then clicks
-   * Replay, videoEl.play() replays the ad instead of the content.
+   * content source, leaving the element pointing at the ad creative.
    *
-   * We detect a post-roll by noting that content had already ended when the ad started, and on
-   * CONTENT_RESUME_REQUESTED we restore the saved original source, seek to the end to clear the
-   * browser's "ended" flag, and let the normal ended-state / replay flow take over.
+   * A break that starts once the content has ended (and contentComplete() was called) is the
+   * post-roll. On CONTENT_RESUME_REQUESTED the saved source is restored, and only once its metadata
+   * has loaded (the reload resets duration to NaN) the content either restarts, for a looping
+   * player, or is parked just short of its end, so the last frame shows rather than the poster.
    */
+  let contentCompleted = false
   let postRollPending = false
   let originalSrc = ''
 
@@ -71,7 +73,31 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
   resizeObserver.observe(videoEl)
 
   function onContentEnded(): void {
+    contentCompleted = true
     adsLoader?.contentComplete()
+  }
+
+  function restartContent(): void {
+    videoEl.currentTime = 0
+    void videoEl.play().catch(() => {})
+  }
+
+  function finishPostRoll(): void {
+    const restart = callbacks.shouldRestartAfterPostRoll()
+    if (!originalSrc || videoEl.currentSrc === originalSrc) {
+      if (restart) restartContent()
+      return
+    }
+    videoEl.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (disposed) return
+        if (restart) restartContent()
+        else if (isFinite(videoEl.duration)) videoEl.currentTime = Math.max(0, videoEl.duration - 0.5)
+      },
+      { once: true },
+    )
+    videoEl.src = originalSrc
   }
 
   function setAdPlaying(playing: boolean): void {
@@ -122,7 +148,7 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
 
         adsManager.addEventListener(ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => {
           videoEl.removeEventListener('ended', onContentEnded)
-          if (videoEl.ended && isIOS()) postRollPending = true
+          if (contentCompleted) postRollPending = true
           videoEl.pause()
           setAdPlaying(true)
           callbacks.onAdStart()
@@ -138,10 +164,7 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
           callbacks.onAdEnd()
           if (postRollPending) {
             postRollPending = false
-            // Restore the original content source that IMA may have swapped out on iOS.
-            if (originalSrc && videoEl.currentSrc !== originalSrc) videoEl.src = originalSrc
-            const end = videoEl.duration
-            if (end && isFinite(end)) videoEl.currentTime = end - 0.5
+            finishPostRoll()
             return
           }
           if (!videoEl.ended) void videoEl.play().catch(() => {})
@@ -214,6 +237,7 @@ export function attachAds(containerEl: HTMLElement, videoEl: HTMLVideoElement, i
     toggleAdMute,
     dispose: () => {
       disposed = true
+      contentCompleted = false
       postRollPending = false
       originalSrc = ''
       resizeObserver.disconnect()

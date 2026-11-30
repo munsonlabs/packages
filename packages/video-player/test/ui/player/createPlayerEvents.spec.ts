@@ -219,6 +219,41 @@ describe('createPlayerEvents — ad playback through the same <video> element (i
     expect(refs.currentTime.value).toBe(46)
   })
 
+  it("ignores the ad creative's own ended, so a looping player does not rewind and replay the ad", () => {
+    const refs = makeRefs()
+    refs.isLooping.value = true
+    const deps = makeDeps()
+    const { attachPlayerEvents } = createPlayerEvents(refs, deps)
+    const { adapter, emitter } = makeFakeAdapter(ref(30))
+
+    attachPlayerEvents(adapter)
+    refs.isAdPlaying.value = true
+    emitter.trigger('ended')
+
+    expect(adapter.setCurrentTime).not.toHaveBeenCalled()
+    expect(adapter.play).not.toHaveBeenCalled()
+    expect(deps.fire).not.toHaveBeenCalledWith('ended')
+  })
+
+  it("ignores the ad creative's own play, so an ended video stays ended through its post-roll and no content play is reported", () => {
+    const refs = makeRefs()
+    const deps = makeDeps()
+    const { attachPlayerEvents } = createPlayerEvents(refs, deps)
+    const { adapter, emitter } = makeFakeAdapter(ref(30))
+
+    attachPlayerEvents(adapter)
+    emitter.trigger('ended')
+    expect(refs.hasEnded.value).toBe(true)
+
+    refs.isAdPlaying.value = true
+    emitter.trigger('play')
+    emitter.trigger('ended')
+
+    expect(refs.hasEnded.value).toBe(true)
+    expect(deps.fire).not.toHaveBeenCalledWith('play')
+    expect(deps.fire.mock.calls.filter(([type]) => type === 'ended')).toHaveLength(1)
+  })
+
   it("ignores durationchange while an ad is playing, instead of overwriting total with the ad creative's own duration", () => {
     const refs = makeRefs()
     const { attachPlayerEvents } = createPlayerEvents(refs, makeDeps())

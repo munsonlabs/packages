@@ -122,6 +122,7 @@ function makeCallbacks() {
     onAdMuteChange: vi.fn(),
     onAdProgress: vi.fn(),
     onError: vi.fn(),
+    shouldRestartAfterPostRoll: vi.fn(() => false),
   } satisfies AdCallbacks
 }
 
@@ -233,6 +234,109 @@ describe('ad start/end', () => {
     Object.defineProperty(videoEl, 'ended', { value: true, configurable: true })
     const playSpy = vi.spyOn(videoEl, 'play').mockResolvedValue()
     manager.emit(AdEventType.CONTENT_RESUME_REQUESTED)
+
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('post-roll', () => {
+  const CONTENT_SRC = 'https://cdn.example/content.mp4'
+  const AD_SRC = 'https://ads.example/creative.mp4'
+
+  function fakeMedia(videoEl: HTMLVideoElement) {
+    const media = { currentSrc: CONTENT_SRC, currentTime: 0, duration: NaN }
+    Object.defineProperty(videoEl, 'currentSrc', { get: () => media.currentSrc, configurable: true })
+    Object.defineProperty(videoEl, 'duration', { get: () => media.duration, configurable: true })
+    Object.defineProperty(videoEl, 'currentTime', {
+      get: () => media.currentTime,
+      set: (t: number) => {
+        media.currentTime = t
+      },
+      configurable: true,
+    })
+    return media
+  }
+
+  async function startPostRoll({ restart = false, swapSource = true } = {}) {
+    const ctx = await setup()
+    const media = fakeMedia(ctx.videoEl)
+    ctx.callbacks.shouldRestartAfterPostRoll.mockReturnValue(restart)
+    ctx.controller.requestAdsOnFirstPlay()
+    const manager = triggerAdsManagerLoaded()
+    ctx.videoEl.dispatchEvent(new Event('ended'))
+    manager.emit(AdEventType.CONTENT_PAUSE_REQUESTED)
+    if (swapSource) media.currentSrc = AD_SRC
+    const playSpy = vi.spyOn(ctx.videoEl, 'play').mockResolvedValue()
+    manager.emit(AdEventType.CONTENT_RESUME_REQUESTED)
+    return { ...ctx, media, playSpy }
+  }
+
+  it('tells IMA the content is complete when it ends, which is what starts the post-roll', async () => {
+    const { controller, videoEl } = await setup()
+    controller.requestAdsOnFirstPlay()
+    triggerAdsManagerLoaded()
+
+    videoEl.dispatchEvent(new Event('ended'))
+
+    expect(lastAdsLoader?.contentComplete).toHaveBeenCalledOnce()
+  })
+
+  it('does not tell IMA the content is complete when it is only paused, e.g. scrolled past', async () => {
+    const { controller, videoEl } = await setup()
+    controller.requestAdsOnFirstPlay()
+    triggerAdsManagerLoaded()
+
+    videoEl.dispatchEvent(new Event('pause'))
+
+    expect(lastAdsLoader?.contentComplete).not.toHaveBeenCalled()
+  })
+
+  it('restores a swapped source and, once its metadata loads, parks it just short of the end instead of on the poster', async () => {
+    const { videoEl, media, playSpy } = await startPostRoll()
+
+    expect(videoEl.getAttribute('src')).toBe(CONTENT_SRC)
+    expect(media.currentTime).toBe(0)
+
+    media.duration = 33.9
+    videoEl.dispatchEvent(new Event('loadedmetadata'))
+
+    expect(media.currentTime).toBeCloseTo(33.4)
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('restarts a looping player from the start once the restored source is ready', async () => {
+    const { videoEl, media, playSpy } = await startPostRoll({ restart: true })
+    media.currentTime = 12
+    expect(playSpy).not.toHaveBeenCalled()
+
+    media.duration = 33.9
+    videoEl.dispatchEvent(new Event('loadedmetadata'))
+
+    expect(media.currentTime).toBe(0)
+    expect(playSpy).toHaveBeenCalledOnce()
+  })
+
+  it('restarts a looping player straight away when the ad ran in its own element and left the source alone', async () => {
+    const { videoEl, media, playSpy } = await startPostRoll({ restart: true, swapSource: false })
+
+    expect(videoEl.getAttribute('src')).toBeNull()
+    expect(media.currentTime).toBe(0)
+    expect(playSpy).toHaveBeenCalledOnce()
+  })
+
+  it('leaves a non-looping player alone when the ad ran in its own element', async () => {
+    const { videoEl, playSpy } = await startPostRoll({ swapSource: false })
+
+    expect(videoEl.getAttribute('src')).toBeNull()
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('does nothing once the restored source loads after the player was disposed', async () => {
+    const { controller, videoEl, media, playSpy } = await startPostRoll({ restart: true })
+    controller.dispose()
+
+    media.duration = 33.9
+    videoEl.dispatchEvent(new Event('loadedmetadata'))
 
     expect(playSpy).not.toHaveBeenCalled()
   })

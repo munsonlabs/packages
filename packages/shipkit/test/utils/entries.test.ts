@@ -6,11 +6,11 @@ vi.mock('node:fs', () => {
   const readFileSync = vi.fn()
   return { default: { existsSync, readFileSync }, existsSync, readFileSync }
 })
-vi.mock('@/utils/package.ts', () => ({ readPackageJson: vi.fn() }))
+vi.mock('@/utils/package.js', () => ({ readPackageJson: vi.fn() }))
 
 import { existsSync } from 'node:fs'
-import { readPackageJson } from '@/utils/package.ts'
-import { getLibEntries } from '@/utils/entries.ts'
+import { readPackageJson } from '@/utils/package.js'
+import { getLibEntries } from '@/utils/entries.js'
 
 const mockExists = vi.mocked(existsSync)
 const mockPkg = vi.mocked(readPackageJson)

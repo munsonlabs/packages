@@ -98,22 +98,24 @@ src/
     init.ts                 — runInit(target) — writes vite.config.ts from template
     deploy.ts               — runDeploy(options) — commit / local / snapshot flows
   vite/
-    vue.config.ts           — main Vue config (pack + build pipelines)
-    base.config.ts          — plain TS library config (pack only)
+    vue.config.js           — main Vue config (pack + build pipelines)
+    base.config.js          — plain TS library config (pack only)
+    ce.config.js            — defineCustomElementConfig(), a standalone custom element bundle
     vue/
-      index.ts              — barrel: re-exports pack, plugins + shared fragments
-      pack.ts               — pack section (unplugin-vue/rolldown, dts, entry, format, deps)
-      plugins.ts            — plugins section (@vitejs/plugin-vue + shipkit-version-html transform)
+      index.js              — barrel: re-exports pack, plugins + shared fragments
+      pack.js               — pack section (unplugin-vue/rolldown, dts, entry, format, deps)
+      plugins.js            — plugins section (@vitejs/plugin-vue + shipkit-version-html transform)
+      inline-css.js         — inlineCss(), a built chunk’s __INLINE_CSS(path)__ markers replaced by the CSS
     shared/
-      index.ts              — barrel: lint, fmt, test, build
-      lint.ts               — oxlint config
-      fmt.ts                — oxfmt config
-      test.ts                — vitest config (happy-dom, globals)
-      build.ts               — vite build config (outDir, chunkFileNames)
+      index.js              — barrel: lint, fmt, test, build
+      lint.js               — oxlint config
+      fmt.js                — oxfmt config
+      test.js                — vitest config (happy-dom, globals)
+      build.js               — vite build config (outDir, chunkFileNames)
   utils/
-    entries.ts              — getLibEntries() — reads package.json exports when AUTO_ENTRIES=1
-    version.ts              — getFormattedVersion() — git describe → version string
-    package.ts              — workspace package helpers
+    entries.js              — getLibEntries() — reads package.json exports when AUTO_ENTRIES=1
+    version.js              — getFormattedVersion() — git describe → version string
+    package.js              — workspace package helpers
   tsconfig/
     base.json               — strict ESM base (nodenext, noEmit)
     lib.json                — library packages (bundler resolution, DOM types, JSX)
@@ -131,11 +133,11 @@ src/
 | `@munsonlabs/shipkit/tsconfig/lib`     | Library tsconfig (bundler resolution, DOM, JSX) |
 | `@munsonlabs/shipkit/tsconfig/app`     | App tsconfig (same as lib + isolatedModules)    |
 
-The `./vite/*` export pattern covers only top-level files (`vue.config.ts`, `base.config.ts`). The `vue/` and `shared/` subdirectories are internal implementation — not exported directly.
+The `./vite/*` export pattern covers only top-level files (`vue.config.js`, `base.config.js`, `ce.config.js`). The `vue/` and `shared/` subdirectories are internal implementation — not exported directly.
 
 ## `AUTO_ENTRIES`
 
-`getLibEntries()` in `entries.ts` returns `{}` unless `AUTO_ENTRIES=1` is set in the environment. This guard prevents the function from running at config-load time during tests or when `vite.config.ts` is imported as a module.
+`getLibEntries()` in `entries.js` returns `{}` unless `AUTO_ENTRIES=1` is set in the environment. This guard prevents the function from running at config-load time during tests or when `vite.config.ts` is imported as a module.
 
 Packages that use auto-detection set it in their build scripts:
 
@@ -145,10 +147,17 @@ Packages that use auto-detection set it in their build scripts:
 
 Packages that specify entries explicitly in `vite.config.ts` do not need it.
 
+## Plain JavaScript where it's loaded unbuilt
+
+What an app's `vite.config.ts` imports (`src/vite/`, and the `src/utils/` it uses) is plain JavaScript with JSDoc
+types, exported as it is written. Node won't strip TypeScript's types from a file inside `node_modules`, so a config
+in `.ts` would load from this repo's workspace but not once shipkit is installed from npm. `tsc` still checks them
+(`allowJs`, `checkJs`). The CLI (`bin/`, `commands/`) is built to `dist/`, so it stays TypeScript.
+
 ## TypeScript notes
 
 - Use `as UserConfig` (not `satisfies UserConfig`) when passing the result of `defineConfig` or `mergeConfig` to avoid "excessive stack depth" TypeScript errors.
-- Literal string values in config objects need `as const` to satisfy strict union types: `'es' as const`, `'all' as const`, `'off' as const`.
+- Literal string values in config objects need `as const` to satisfy strict union types: `'es' as const`, `'all' as const`, `'off' as const` (in the JavaScript here, `/** @type {const} */ ('es')`, or the object typed whole with `@type`).
 
 ## Build
 

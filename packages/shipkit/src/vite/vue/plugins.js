@@ -1,15 +1,16 @@
 import vue from '@vitejs/plugin-vue'
-import type { Plugin } from 'vite'
-import { getFormattedVersion } from '../../utils/version.ts'
+import { getFormattedVersion } from '../../utils/version.js'
 
 const gitVersion = getFormattedVersion()
 
+/** @type {import('vite').PluginOption[]} */
 export const plugins = [
   vue(),
   {
     name: 'shipkit-version-html',
-    transformIndexHtml(html: string) {
+    /** @param {string} html */
+    transformIndexHtml(html) {
       return html.replaceAll('VITE_GIT_VERSION', gitVersion)
     },
-  } satisfies Plugin,
+  },
 ]

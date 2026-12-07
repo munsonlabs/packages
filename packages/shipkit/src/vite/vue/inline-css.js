@@ -1,10 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Plugin } from 'vite'
 
-export interface InlineCssOptions {
-  dir?: string
-}
+/** @typedef {{ dir?: string }} InlineCssOptions */
 
 // Matches a quoted `__INLINE_CSS(<path>)__` string literal in whichever quote style minification
 // left it in (including backticks) — the string content itself is never touched by a minifier,
@@ -31,8 +28,10 @@ const MARKER_PATTERN = /(['"`])__INLINE_CSS\(([^)]+)\)__\1/g
  *
  * @example
  * const EMBEDDED_STYLE = '__INLINE_CSS(style.css)__' // replaced at build time
+ * @param {InlineCssOptions} [options]
+ * @returns {import('vite').Plugin}
  */
-export function inlineCss({ dir: fallbackDir = 'dist' }: InlineCssOptions = {}): Plugin {
+export function inlineCss({ dir: fallbackDir = 'dist' } = {}) {
   return {
     name: 'shipkit:inline-css',
     writeBundle(outputOptions, bundle) {

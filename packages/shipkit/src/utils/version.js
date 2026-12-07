@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
 
-export function getVersionFromGit(): string {
+/** @returns {string} */
+export function getVersionFromGit() {
   try {
     const branchName = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf-8' }).trim()
 
@@ -16,7 +17,8 @@ export function getVersionFromGit(): string {
   }
 }
 
-export function getVersion(): string {
+/** @returns {string} */
+export function getVersion() {
   try {
     const isInWorkTree = execSync('git rev-parse --is-inside-work-tree 2>/dev/null', { encoding: 'utf-8' }).trim() === 'true'
     return isInWorkTree ? getVersionFromGit() : '0.0.0'
@@ -25,6 +27,7 @@ export function getVersion(): string {
   }
 }
 
-export function getFormattedVersion(): string {
+/** @returns {string} */
+export function getFormattedVersion() {
   return getVersion().replace(/-/g, '_')
 }

@@ -24,10 +24,12 @@
       "types": "./dist/index.d.mts"
     },
     "./vite/*": {
-      "import": "./src/vite/*.ts"
+      "types": "./dist/types/vite/*.d.ts",
+      "import": "./src/vite/*.js"
     },
     "./vite/shared": {
-      "import": "./src/vite/shared/index.ts"
+      "types": "./dist/types/vite/shared/index.d.ts",
+      "import": "./src/vite/shared/index.js"
     },
     "./tsconfig/*": {
       "default": "./src/tsconfig/*.json"

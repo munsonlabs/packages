@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite-plus'
 import { resolve } from 'node:path'
-import { lint, fmt, test } from './src/vite/shared/index.ts'
+import { lint, fmt, test } from './src/vite/shared/index.js'
 
 export default defineConfig({
   resolve: {
@@ -8,7 +8,8 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      build: { command: 'vp pack' },
+      // The CLI built, then the configs' declarations, written from their JSDoc.
+      build: { command: ['vp pack', 'tsc -p tsconfig.types.json'] },
     },
   },
   pack: {

@@ -1,13 +1,12 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import type { UserConfig } from 'vite'
 
-export interface CustomElementConfigOptions {
-  entry: string
-  fileName?: string
-  /** Packages to exclude from the bundle (for import-map deployments). */
-  externals?: string[]
-}
+/**
+ * @typedef {object} CustomElementConfigOptions
+ * @property {string} entry
+ * @property {string} [fileName]
+ * @property {string[]} [externals] Packages to exclude from the bundle (for import-map deployments).
+ */
 
 /**
  * Vite config for building a standalone custom element ESM bundle.
@@ -21,8 +20,10 @@ export interface CustomElementConfigOptions {
  * export default defineCustomElementConfig({
  *   entry: resolve(import.meta.dirname, 'src/ml-card.ts'),
  * })
+ * @param {CustomElementConfigOptions} options
+ * @returns {import('vite').UserConfig}
  */
-export function defineCustomElementConfig({ entry, fileName = 'ml-card', externals = [] }: CustomElementConfigOptions): UserConfig {
+export function defineCustomElementConfig({ entry, fileName = 'ml-card', externals = [] }) {
   return defineConfig({
     // customElement: true inlines <style> blocks as strings on each component
     // so Vue's VueElement injects them into the shadow root, not document.head

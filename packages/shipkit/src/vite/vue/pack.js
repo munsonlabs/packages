@@ -1,16 +1,16 @@
-import { getLibEntries } from '../../utils/entries.ts'
+import { getLibEntries } from '../../utils/entries.js'
 import vue from '@vitejs/plugin-vue'
-import { inlineCss } from './inline-css.ts'
+import { inlineCss } from './inline-css.js'
 
 export const pack = {
   minify: true,
   dts: { vue: true, compilerOptions: { removeComments: true } },
   entry: getLibEntries(),
-  format: ['es' as const],
+  format: /** @type {['es']} */ (['es']),
   plugins: [vue(), inlineCss()],
   deps: {
     neverBundle: ['vue'],
-    alwaysBundle: (id: string) => id.endsWith('.css'),
+    alwaysBundle: (/** @type {string} */ id) => id.endsWith('.css'),
   },
   css: {
     minify: true,

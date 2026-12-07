@@ -1,6 +1,5 @@
-import type { OxlintConfig } from 'oxlint'
-
-export const lint: OxlintConfig = {
+/** @type {import('oxlint').OxlintConfig} */
+export const lint = {
   ignorePatterns: ['**/dist/**', '**/node_modules/**', '**/test-results/**', '**/playwright-report/**'],
   rules: {
     'no-unused-vars': ['warn'],

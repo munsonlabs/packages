@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { playwright } from 'vite-plus/test/browser-playwright'
-import type { UserConfig } from 'vite-plus'
 
-const has = (path: string) => existsSync(resolve(process.cwd(), path))
-const setup = (path: string) => (has(path) ? [path] : [])
+/** @param {string} path */
+const has = (path) => existsSync(resolve(process.cwd(), path))
+/** @param {string} path */
+const setup = (path) => (has(path) ? [path] : [])
 
 const unit = {
   environment: 'happy-dom',
@@ -22,14 +23,17 @@ const browser = {
     enabled: true,
     viewport: { width: 1280, height: 900 },
     instances: [
-      { browser: 'chromium' as const, provider: playwright() },
-      { browser: 'webkit' as const, provider: playwright() },
+      { browser: /** @type {const} */ ('chromium'), provider: playwright() },
+      { browser: /** @type {const} */ ('webkit'), provider: playwright() },
     ],
   },
 }
 
-/** A `test/browser` directory adds a second project that runs its specs in real Chromium and WebKit. */
-export const test: UserConfig['test'] = has('test/browser')
+/**
+ * A `test/browser` directory adds a second project that runs its specs in real Chromium and WebKit.
+ * @type {import('vite-plus').UserConfig['test']}
+ */
+export const test = has('test/browser')
   ? {
       passWithNoTests: true,
       projects: [

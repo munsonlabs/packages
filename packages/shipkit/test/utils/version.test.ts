@@ -6,7 +6,7 @@ vi.mock('node:child_process', () => {
 })
 
 import { execSync } from 'node:child_process'
-import { getVersionFromGit, getVersion, getFormattedVersion } from '@/utils/version.ts'
+import { getVersionFromGit, getVersion, getFormattedVersion } from '@/utils/version.js'
 
 const mockExec = vi.mocked(execSync)
 

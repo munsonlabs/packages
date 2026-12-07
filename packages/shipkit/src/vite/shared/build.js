@@ -3,7 +3,8 @@ import { readdirSync, existsSync } from 'node:fs'
 
 const rootDir = process.cwd()
 
-function findHtmlFiles(dir: string): string[] {
+/** @param {string} dir @returns {string[]} */
+function findHtmlFiles(dir) {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter((f) => f.endsWith('.html'))

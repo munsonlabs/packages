@@ -1,14 +1,17 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-export function readPackageJson(): any {
+/** The package.json of the package being built (the current folder), or `{}` when there's none. @returns {Record<string, any>} */
+export function readPackageJson() {
   const pkgPath = resolve(process.cwd(), 'package.json')
   if (!existsSync(pkgPath)) return {}
   return JSON.parse(readFileSync(pkgPath, 'utf-8'))
 }
 
-export function getPackageBase(): string {
-  const name: string = readPackageJson().name ?? ''
+/** @returns {string} */
+export function getPackageBase() {
+  /** @type {string} */
+  const name = readPackageJson().name ?? ''
   const key = name
     .replace(/^@/, '')
     .replace(/[/\-.]/g, '_')

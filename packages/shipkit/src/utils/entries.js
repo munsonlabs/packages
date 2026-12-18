@@ -5,12 +5,13 @@ import { readPackageJson } from './package.js'
 /**
  * Derive library entry points from package.json exports.
  * Falls back to src/index.ts if no exports field is present.
+ * @param {string} [folder] The package's folder.
  * @returns {Record<string, string>}
  */
-export function getLibEntries() {
+export function getLibEntries(folder = process.cwd()) {
   if (!process.env.AUTO_ENTRIES) return {}
-  const pkg = readPackageJson()
-  const src = resolve(process.cwd(), 'src')
+  const pkg = readPackageJson(folder)
+  const src = resolve(folder, 'src')
 
   if (!pkg.exports) {
     return { index: resolve(src, 'index.ts') }

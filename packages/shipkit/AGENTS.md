@@ -66,6 +66,13 @@ Configures:
 - `@` alias pointing to `src/`
 - oxlint with type-aware rules, oxfmt, vitest with `happy-dom`
 
+The default export reads its paths (`base`, the `@`/`@test` aliases, `build.outDir`, the HTML input, the test setup
+files, auto-entries) from `process.cwd()`. The named `vueConfig(import.meta.url)` reads them from the config's own
+folder and sets `root` to it, so a package builds and tests the same from a monorepo's root as from its own folder.
+`base.config` has the same as `baseConfig`; `shared/` and `vue/` have `buildFor`, `testFor` and `packFor(folder)`
+beside the cwd constants. The folder comes from the config, not Vite's resolved `root`: the test setup files and pack
+entries are settled before Vite resolves anything, and `root` itself defaults to the shell's folder.
+
 Consumer usage:
 
 ```ts
@@ -113,7 +120,8 @@ src/
       test.js                — vitest config (happy-dom, globals)
       build.js               — vite build config (outDir, chunkFileNames)
   utils/
-    entries.js              — getLibEntries() — reads package.json exports when AUTO_ENTRIES=1
+    entries.js              — getLibEntries(folder) — reads package.json exports when AUTO_ENTRIES=1
+    folder.js               — configFolder(from) — a config's folder from its import.meta.url, a path, or the cwd
     version.js              — getFormattedVersion() — git describe → version string
     package.js              — workspace package helpers
   tsconfig/

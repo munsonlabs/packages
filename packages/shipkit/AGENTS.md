@@ -96,6 +96,21 @@ For plain TypeScript libraries (no Vue). Configures:
 - `vue` is always external
 - Same oxlint, oxfmt, vitest settings as `vue.config`
 
+### Reading a workspace from source
+
+`vueConfig` and `baseConfig` (and their default exports) spread `sourceResolve()`: the `workspace-source` export
+condition goes before Vite's own on the client and SSR sides, and on Vitest's `__vitest__` environment, where a
+project's global setup runs with conditions of its own. `{ source: 'name' }` changes the condition and
+`{ source: false }` leaves resolving as Vite has it. `tsconfig/base.json` lists the condition in `customConditions`.
+A package without the condition resolves as before, so the change is invisible until a package opts in.
+
+- Never plain `source`: packages on npm publish one of their own, some pointing at files they don't ship.
+- `importFromSource` runs a module through Vite's `runnerImport`, which forces its `inline` environment to externalize
+  dependencies. It gives that environment the condition and `noExternal` set to the workspace's package names, and
+  resolves the entry to its source file first, as the runner takes its first module by path.
+- `__vitest__` is Vitest's own name for that environment. A Vitest upgrade that renames it breaks global setups that
+  import workspace packages, and `test/vite/source.test.ts` is where to look.
+
 ## Internal structure
 
 ```
@@ -114,7 +129,8 @@ src/
       plugins.js            — plugins section (@vitejs/plugin-vue + shipkit-version-html transform)
       inline-css.js         — inlineCss(), a built chunk’s __INLINE_CSS(path)__ markers replaced by the CSS
     shared/
-      index.js              — barrel: lint, fmt, test, build
+      index.js              — barrel: lint, fmt, test, build, and the source helpers
+      source.js             — sourceResolve, sourceFileOf, importFromSource, WORKSPACE_SOURCE
       lint.js               — oxlint config
       fmt.js                — oxfmt config
       test.js                — vitest config (happy-dom, globals)

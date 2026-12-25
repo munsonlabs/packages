@@ -1,4 +1,4 @@
-/** @type {import('vite-plus').UserConfig['fmt']} */
+/** @satisfies {import('vite-plus').UserConfig['fmt']} */
 export const fmt = {
   singleQuote: true,
   semi: false,
